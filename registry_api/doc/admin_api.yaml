@@ -1,0 +1,295 @@
+openapi: 3.0.3
+info:
+  title: Session Registry — Admin API
+  description: Admin-facing API of the session registry (base path /admin/v1), per doc/api.txt.
+  version: 1.0.0
+
+servers:
+  - url: /admin/v1
+    description: Admin API base path
+
+tags:
+  - name: auth
+    description: Registration, login and SMS verification
+  - name: days
+    description: Days of the admin
+  - name: sessions
+    description: Sessions of a day
+
+security:
+  - bearerAuth: []
+
+paths:
+  /register:
+    post:
+      tags: [auth]
+      summary: Register a new admin
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminRegistration'
+      responses:
+        '201':
+          description: Admin created, or the existing admin with the same phone returned
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminId'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+  /login:
+    post:
+      tags: [auth]
+      summary: Log in an admin by phone number
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Login'
+      responses:
+        '200':
+          description: Admin found, SMS code sent
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminId'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+  /check_sms_code:
+    post:
+      tags: [auth]
+      summary: Verify the SMS code and receive an access token
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SmsCodeCheck'
+      responses:
+        '200':
+          description: Code accepted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Token'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /days:
+    get:
+      tags: [days]
+      summary: List the days of the admin
+      responses:
+        '200':
+          description: List of days
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Day'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags: [days]
+      summary: Add a new day
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DayCreate'
+      responses:
+        '201':
+          description: Day added
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Day'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+  /days/{date}/sessions:
+    parameters:
+      - name: date
+        in: path
+        required: true
+        schema:
+          type: string
+          format: date
+    get:
+      tags: [sessions]
+      summary: List the sessions of the day
+      responses:
+        '200':
+          description: List of sessions of the day
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Session'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags: [sessions]
+      summary: Add a new session to the day
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SessionCreate'
+      responses:
+        '200':
+          description: Session created, returning its start and limit_num
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionCreated'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Token returned by POST /check_sms_code
+
+  responses:
+    BadRequest:
+      description: Invalid request
+    Unauthorized:
+      description: Missing or invalid token
+    NotFound:
+      description: Resource not found
+    Conflict:
+      description: Resource already exists
+
+  schemas:
+    AdminRegistration:
+      type: object
+      required: [first_name, last_name, phone]
+      properties:
+        first_name:
+          type: string
+        last_name:
+          type: string
+        phone:
+          type: string
+        org_name:
+          type: string
+          description: Optional
+
+    Login:
+      type: object
+      required: [phone]
+      properties:
+        phone:
+          type: string
+
+    SmsCodeCheck:
+      type: object
+      required: [id, code]
+      properties:
+        id:
+          type: integer
+        code:
+          type: string
+
+    AdminId:
+      type: object
+      required: [id]
+      properties:
+        id:
+          type: integer
+
+    Token:
+      type: object
+      required: [token]
+      properties:
+        token:
+          type: string
+
+    Day:
+      type: object
+      required: [date]
+      properties:
+        date:
+          type: string
+          format: date
+
+    DayCreate:
+      type: object
+      required: [date]
+      properties:
+        date:
+          type: string
+          format: date
+
+    Session:
+      type: object
+      required: [date, start]
+      properties:
+        date:
+          type: string
+          format: date
+        start:
+          type: integer
+          description: Session start time as an integer (part of the session key)
+        limit_num:
+          type: integer
+          nullable: true
+          description: Maximum number of participants
+        reg_num:
+          type: integer
+          nullable: true
+          description: Current number of registrations
+
+    SessionCreate:
+      type: object
+      required: [start]
+      properties:
+        start:
+          type: integer
+          description: Session start time as an integer
+        limit_num:
+          type: integer
+          description: Maximum number of participants (default: 1)
+
+    SessionCreated:
+      type: object
+      required: [start]
+      properties:
+        start:
+          type: integer
+          description: Session start time as an integer
+        limit_num:
+          type: integer
+          nullable: true
+          description: Maximum number of participants

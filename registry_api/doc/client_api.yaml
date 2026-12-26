@@ -1,0 +1,312 @@
+openapi: 3.0.3
+info:
+  title: Session Registry — Client API
+  description: Client-facing API of the session registry (base path /client/v1), per doc/api.txt.
+  version: 1.0.0
+
+servers:
+  - url: /client/v1
+    description: Client API base path
+
+tags:
+  - name: auth
+    description: Registration, login and SMS verification
+  - name: schedules
+    description: Days and sessions of an admin
+  - name: participation
+    description: The client's participation in sessions
+
+security:
+  - bearerAuth: []
+
+paths:
+  /admin/{admin_id}/days:
+    get:
+      tags: [schedules]
+      summary: List the days of the admin
+      parameters:
+        - name: admin_id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: List of days of the admin
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Day'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /admin/{admin_id}/days/{date}/sessions:
+    get:
+      tags: [schedules]
+      summary: List the sessions of the day
+      parameters:
+        - name: admin_id
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: date
+          in: path
+          required: true
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: List of sessions of the day
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Session'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /admin/{admin_id}/days/{date}/sessions/{start}:
+    parameters:
+      - name: admin_id
+        in: path
+        required: true
+        schema:
+          type: integer
+      - name: date
+        in: path
+        required: true
+        schema:
+          type: string
+          format: date
+      - name: start
+        in: path
+        required: true
+        example: 23
+        schema:
+          type: integer
+        description: Session start time as an integer (e.g. 23)
+    post:
+      tags: [participation]
+      summary: Add a client participation in the session
+      responses:
+        '201':
+          description: Participation added
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Part'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    delete:
+      tags: [participation]
+      summary: Free the place in the session taken by the client early
+      responses:
+        '204':
+          description: Place freed
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /parts:
+    get:
+      tags: [participation]
+      summary: List the client's participation
+      responses:
+        '200':
+          description: List of the client's participations
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Part'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /register:
+    post:
+      tags: [auth]
+      summary: Register a new client
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClientRegistration'
+      responses:
+        '201':
+          description: Client created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClientId'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+  /login:
+    post:
+      tags: [auth]
+      summary: Log in a client by phone number
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Login'
+      responses:
+        '200':
+          description: Client found, SMS code sent
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClientId'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+  /check_sms_code:
+    post:
+      tags: [auth]
+      summary: Verify the SMS code and receive an access token
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SmsCodeCheck'
+      responses:
+        '200':
+          description: Code accepted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Token'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Token returned by POST /check_sms_code
+
+  responses:
+    BadRequest:
+      description: Invalid request
+    Unauthorized:
+      description: Missing or invalid token
+    NotFound:
+      description: Resource not found
+    Conflict:
+      description: No free place in the session
+
+  schemas:
+    ClientRegistration:
+      type: object
+      required: [first_name, last_name, phone]
+      properties:
+        first_name:
+          type: string
+        last_name:
+          type: string
+        phone:
+          type: string
+
+    Login:
+      type: object
+      required: [phone]
+      properties:
+        phone:
+          type: string
+
+    SmsCodeCheck:
+      type: object
+      required: [id, code]
+      properties:
+        id:
+          type: integer
+        code:
+          type: string
+
+    ClientId:
+      type: object
+      required: [id]
+      properties:
+        id:
+          type: integer
+
+    Token:
+      type: object
+      required: [token]
+      properties:
+        token:
+          type: string
+
+    Day:
+      type: object
+      required: [admin_id, date]
+      properties:
+        admin_id:
+          type: integer
+        date:
+          type: string
+          format: date
+
+    Session:
+      type: object
+      required: [admin_id, date, start]
+      properties:
+        admin_id:
+          type: integer
+        date:
+          type: string
+          format: date
+        start:
+          type: integer
+          description: Session start time as an integer (part of the session key)
+        limit_num:
+          type: integer
+          nullable: true
+          description: Maximum number of participants
+        reg_num:
+          type: integer
+          nullable: true
+          description: Current number of registrations
+
+    Part:
+      type: object
+      required: [client_id, admin_id, date, start]
+      properties:
+        client_id:
+          type: integer
+        admin_id:
+          type: integer
+        date:
+          type: string
+          format: date
+        start:
+          type: integer
+          description: Session start time as an integer

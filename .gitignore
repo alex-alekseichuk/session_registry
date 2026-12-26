@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Node.js
+node_modules/
+npm-debug.log*
+*.js.map
+coverage/
+
+# Environment files / secrets
+.env
+.env.*
+
+# IDE
+.idea/
+.vscode/
+
+# OS / editor cruft
+.DS_Store
+*.log

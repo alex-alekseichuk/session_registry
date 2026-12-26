@@ -1,0 +1,18 @@
+/admin/v1
+    /register POST first_name, last_name, phone, org_name -> id
+    /login POST phone -> id
+    /check_sms_code POST id, code -> token
+    /days GET -> list of days
+    /days POST date -> add a new day
+    /days/:date/sessions GET -> list of sessions of the day
+    /days/:date/sessions POST start, limit_num -> list of sessions of the day
+
+/client/v1
+    /admin/:admin_id/days GET -> list of days of the admin
+    /admin/:admin_id/days/:date/sessions GET -> list of sessions of the day
+    /admin/:admin_id/days/:date/sessions/23 POST -> add a client participation in the session
+    /admin/:admin_id/days/:date/sessions/23 DELETE -> free the place in session taken by the client early
+    /parts GET -> list the client's participation
+    /register
+    /login
+    /check_sms_code

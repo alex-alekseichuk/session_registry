@@ -1,0 +1,52 @@
+services:
+  db:
+    image: postgres:18-alpine
+    container_name: registry_db
+    environment:
+      POSTGRES_DB: registry
+      POSTGRES_USER: registry
+      POSTGRES_PASSWORD: registry
+    ports:
+      - "5432:5432"
+    volumes:
+      - db_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -q -U registry"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  db-migrate:
+    build:
+      context: ./registry_db
+    container_name: registry_db_migrate
+    env_file: .env
+    depends_on:
+      db:
+        condition: service_healthy
+    # One-shot container: exits after applying migrations; never restart.
+    restart: "no"
+
+  api:
+    build:
+      context: ./registry_api
+    container_name: registry_api
+    env_file: .env
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8000:8000"
+
+  client:
+    build:
+      context: ./registry_client
+    container_name: registry_client
+    depends_on:
+      - api
+    ports:
+      - "3000:3000"
+
+volumes:
+  db_data:
+

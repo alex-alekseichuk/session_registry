@@ -1,0 +1,50 @@
+@import "tailwindcss";
+
+/* shadcn-vue default theme (light), exposed to Tailwind v4 via @theme. */
+:root {
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.208 0.072 265.951);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.208 0.072 265.951);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.208 0.072 265.951);
+  --primary: oklch(0.21 0.01 254);
+  --primary-foreground: oklch(0.985 0 0);
+  --secondary: oklch(0.969 0.016 254.694);
+  --secondary-foreground: oklch(0.208 0.072 265.951);
+  --muted: oklch(0.969 0.016 254.694);
+  --muted-foreground: oklch(0.551 0.033 257.13);
+  --accent: oklch(0.969 0.016 254.694);
+  --accent-foreground: oklch(0.208 0.072 265.951);
+  --destructive: oklch(0.577 0.245 27.37);
+  --destructive-foreground: oklch(0.985 0 0);
+  --border: oklch(0.92 0.018 257.168);
+  --input: oklch(0.92 0.018 257.168);
+  --ring: oklch(0.7 0.15 255);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+}
+
+body {
+  @apply bg-background text-foreground antialiased;
+}
